@@ -8,17 +8,16 @@ logger = logging.getLogger(__name__)
 
 def logout_user(request: HttpRequest) -> bool:
     """تسجيل خروج المستخدم الحالي، وحفظ بيانات العملية في جدول audit_logs،
-
     وإرجاع حالة نجاح العملية.
     """
     user = request.user
     is_authenticated = user.is_authenticated
 
-    # 1. تجهيز بيانات الفاعل (actor) قبل مسح الجلسة
+    # 1. تجهيز بيانات الفاعل (actor)
     actor = user if is_authenticated else None
     actor_id = user.id if is_authenticated else None
 
-    # 2. استخراج الـ IP بدقة
+    # 2. استخراج الـ IP 
     x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
     if x_forwarded_for:
         ip = x_forwarded_for.split(",")[0].strip()
@@ -26,11 +25,12 @@ def logout_user(request: HttpRequest) -> bool:
         ip = request.META.get("REMOTE_ADDR")
 
     # 3. استخراج الـ User-Agent واقتطاعه ليناسب حد 255 حرفاً
+    #  هنا يقولك انه اذا كان العميل اكبر من 255 حرف باتكون مشكلة لذلك ياخذ على مدى قاعدة البيانات فقط
     raw_user_agent = request.META.get("HTTP_USER_AGENT", "")
     user_agent = raw_user_agent[:255] if raw_user_agent else None
 
     try:
-        # 4. إتمام عملية الخروج ومسح الجلسة من المتصفح
+        # 4. تسجيل الخروج وحذف التوكنز
         logout(request)
 
         # 5. تسجيل الحدث في جدول audit_logs
